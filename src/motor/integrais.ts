@@ -123,8 +123,37 @@ export function integrar(entrada: string | Expr, x = 'x'): ResultadoIntegral {
     substituicao.volta = { emU, emX };
     return emX;
   };
-  const resultado = simplificar(I(expr, x));
+  const resultado = semFracaoDeFracao(simplificar(I(expr, x)), x);
   return { entrada: expr, resultado, passos, regrasUsadas: [...new Set(passos.map((p) => p.regra))] };
+}
+
+/**
+ * (a/2 − b)/2 vira a/4 − b/2: uma fração no numerador de outra é difícil de ler. Só quando o
+ * denominador é constante e o numerador é uma soma que já tem fração; o resto fica como está.
+ */
+function semFracaoDeFracao(e: Expr, v: string): Expr {
+  const temFracao = (t: Expr): boolean =>
+    t.tipo === 'div' || t.tipo === 'neg' ? true : t.tipo === 'soma' || t.tipo === 'sub' ? temFracao(t.a) || temFracao(t.b) : false;
+  const percorrer = (t: Expr): Expr => {
+    switch (t.tipo) {
+      case 'soma':
+      case 'sub':
+        return { ...t, a: percorrer(t.a), b: percorrer(t.b) };
+      case 'neg':
+        return { ...t, a: percorrer(t.a) };
+      case 'div': {
+        const cima = t.a;
+        if (!contem(t.b, v) && (cima.tipo === 'soma' || cima.tipo === 'sub') && temFracao(cima)) {
+          const parte = (q: Expr): Expr => percorrer(simplificar(div(q, t.b)));
+          return cima.tipo === 'soma' ? soma(parte(cima.a), parte(cima.b)) : sub(parte(cima.a), parte(cima.b));
+        }
+        return t;
+      }
+      default:
+        return t;
+    }
+  };
+  return percorrer(e);
 }
 
 const NOMES: Record<RegraIntegral, string> = {

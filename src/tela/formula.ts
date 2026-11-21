@@ -3,6 +3,7 @@
  * traço, sen² x, ln|x|, e as pendências do passo a passo, (u)′ e ∫ u dx, destacadas.
  * O texto puro, que o próprio leitor entende, continua em paraTexto (motor/expressao.ts).
  */
+import { semMenos } from '../motor/expressao';
 import type { Expr, NomeFuncao } from '../motor/expressao';
 
 const MENOS = '−';
@@ -78,7 +79,17 @@ function numero(valor: number): string {
   return valor < 0 ? MENOS + texto : texto;
 }
 
-function html(e: Expr, emLinha: boolean): string {
+/** Começa com sinal de menos: −x ou −2. */
+const negativo = (e: Expr): boolean => e.tipo === 'neg' || (e.tipo === 'num' && e.valor < 0);
+
+/** sen x, ln x, sen² x: função com o argumento sem parênteses, que engoliria o fator seguinte. */
+function funcaoSolta(e: Expr): boolean {
+  const f = e.tipo === 'pot' && e.base.tipo === 'func' ? e.base : e;
+  if (f.tipo !== 'func' || f.nome === 'raiz' || f.nome === 'abs') return false;
+  return f.arg.tipo === 'var' || f.arg.tipo === 'const' || (f.arg.tipo === 'num' && f.arg.valor >= 0);
+}
+
+function html(e: Expr, emLinha: boolean, comParenteses = false): string {
   switch (e.tipo) {
     case 'num':
       return `<span class="n">${numero(e.valor)}</span>`;
@@ -87,24 +98,37 @@ function html(e: Expr, emLinha: boolean): string {
     case 'const':
       return e.nome === 'pi' ? '<span class="c">π</span>' : '<i class="c">e</i>';
     case 'soma':
+      // a + (−b) se escreve a − b
+      // a + (b ± c) = (a + b) ± c: assim o sinal de b aparece onde deve
+      if (e.b.tipo === 'soma' || e.b.tipo === 'sub') return html({ tipo: e.b.tipo, a: { tipo: 'soma', a: e.a, b: e.b.a }, b: e.b.b }, emLinha);
+      {
+        const positivo = semMenos(e.b);
+        if (positivo) return `${entre(e.a, 1, emLinha)}<span class="op">${MENOS}</span>${entre(positivo, 2, emLinha)}`;
+      }
       return `${entre(e.a, 1, emLinha)}<span class="op">+</span>${entre(e.b, 1, emLinha)}`;
     case 'sub':
-      return `${entre(e.a, 1, emLinha)}<span class="op">${MENOS}</span>${entre(e.b, 2, emLinha)}`;
+      // a − (−b): os parênteses ficam, senão sai a − −b
+      return `${entre(e.a, 1, emLinha)}<span class="op">${MENOS}</span>${negativo(e.b) ? `(${html(e.b, emLinha)})` : entre(e.b, 2, emLinha)}`;
     case 'mul': {
       // ∫ pendente dispensa parênteses: o destaque já delimita, como em 3 ∫ x² dx
-      const direita = e.b.tipo === 'integral' ? html(e.b, emLinha) : entre(e.b, 4, emLinha);
-      return `${entre(e.a, 2, emLinha)}${separador(e.a, e.b)}${direita}`;
+      // comParenteses: este produto tem outro fator depois dele, e o último fator aqui não pode ficar solto
+      const direita =
+        e.b.tipo === 'integral' ? html(e.b, emLinha) : comParenteses && funcaoSolta(e.b) ? html(e.b, emLinha, true) : entre(e.b, 4, emLinha);
+      // função com argumento solto antes de outro fator: sen(x)·x, e não sen x·x (que parece sen(x·x))
+      const esquerda = funcaoSolta(e.a) || e.a.tipo === 'mul' ? html(e.a, emLinha, true) : entre(e.a, 2, emLinha);
+      return `${esquerda}${separador(e.a, e.b)}${direita}`;
     }
     case 'div':
       return emLinha
         ? `${entre(e.a, 2, true)}/${entre(e.b, 5, true)}`
         : `<span class="frac"><span class="frac-num">${html(e.a, false)}</span><span class="frac-den">${html(e.b, false)}</span></span>`;
     case 'pot':
-      return potencia(e.base, e.exp, emLinha);
+      return potencia(e.base, e.exp, emLinha, comParenteses);
     case 'neg':
-      return `${MENOS}${entre(e.a, 2, emLinha)}`;
+      // −(−x), e não −−x
+      return `${MENOS}${negativo(e.a) ? `(${html(e.a, emLinha)})` : entre(e.a, 2, emLinha)}`;
     case 'func':
-      return funcao(e.nome, e.arg, '', emLinha);
+      return funcao(e.nome, e.arg, '', emLinha, comParenteses);
     case 'log':
       return `<span class="fn">log</span><sub>${html(e.base, true)}</sub>${argumento(e.arg, emLinha)}`;
     case 'derivada':
@@ -118,28 +142,32 @@ function html(e: Expr, emLinha: boolean): string {
 function separador(a: Expr, b: Expr): string {
   const letra = b.tipo === 'var' || b.tipo === 'const' || (b.tipo === 'pot' && (b.base.tipo === 'var' || b.base.tipo === 'const'));
   if (a.tipo === 'num' && (letra || precedencia(b, false) < 4)) return '';
+  // x(x + 1) e (x² + 1)(x − 1): o parêntese já separa; depois de função ele pareceria o argumento
+  const funcaoAntes = a.tipo === 'func' || a.tipo === 'log' || (a.tipo === 'pot' && a.base.tipo === 'func');
+  if (!funcaoAntes && (b.tipo === 'soma' || b.tipo === 'sub')) return '';
   if (b.tipo === 'func' || b.tipo === 'log' || b.tipo === 'integral' || (b.tipo === 'pot' && b.base.tipo === 'func')) {
     return '<span class="esp"></span>';
   }
   return '<span class="op-mul">·</span>';
 }
 
-function potencia(base: Expr, exp: Expr, emLinha: boolean): string {
+function potencia(base: Expr, exp: Expr, emLinha: boolean, comParenteses = false): string {
   const expoente = html(exp, true);
+  const funcaoComum = base.tipo === 'func' && base.nome !== 'raiz' && base.nome !== 'abs';
   // sen² x, sec²(x² + 1): como nos slides
-  const quadradoDeFuncao =
-    base.tipo === 'func' && base.nome !== 'raiz' && base.nome !== 'abs' && exp.tipo === 'num' && Number.isInteger(exp.valor) && exp.valor > 0;
-  if (quadradoDeFuncao) return funcao(base.nome, base.arg, expoente, emLinha);
+  if (funcaoComum && exp.tipo === 'num' && Number.isInteger(exp.valor) && exp.valor > 0) return funcao(base.nome, base.arg, expoente, emLinha, comParenteses);
+  // (sen x)^(1/2), (ln x)ˣ: com outro expoente, a função vai entre parênteses (sen x^(1/2) seria sen de x^(1/2))
+  if (funcaoComum) return `(${html(base, emLinha)})<sup>${expoente}</sup>`;
   return `${entre(base, 5, emLinha)}<sup>${expoente}</sup>`;
 }
 
-function funcao(nome: NomeFuncao, arg: Expr, expoente: string, emLinha: boolean): string {
+function funcao(nome: NomeFuncao, arg: Expr, expoente: string, emLinha: boolean, comParenteses = false): string {
   const elevado = expoente ? `<sup>${expoente}</sup>` : '';
   if (nome === 'raiz') {
     return `<span class="raiz"><span class="raiz-sinal">√</span><span class="raiz-dentro">${html(arg, emLinha)}</span></span>${elevado}`;
   }
   if (nome === 'abs') return `<span class="modulo">|${html(arg, emLinha)}|</span>${elevado}`;
-  return `<span class="fn">${nome}</span>${elevado}${argumento(arg, emLinha)}`;
+  return `<span class="fn">${nome}</span>${elevado}${comParenteses ? `(${html(arg, emLinha)})` : argumento(arg, emLinha)}`;
 }
 
 /** sen x sem parênteses quando o argumento é só a variável; ln|x| sem parênteses em volta do módulo. */

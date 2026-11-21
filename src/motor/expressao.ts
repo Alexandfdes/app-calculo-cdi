@@ -241,6 +241,23 @@ function precedencia(e: Expr): number {
   }
 }
 
+/**
+ * Se a expressão começa com sinal de menos (−x, −2, −x/4, −3·x), ela sem o sinal; senão, null.
+ * Serve para escrever a + (−b) como a − b.
+ */
+export function semMenos(e: Expr): Expr | null {
+  if (e.tipo === 'neg') return e.a;
+  if (e.tipo === 'num' && e.valor < 0) return { tipo: 'num', valor: -e.valor };
+  if (e.tipo === 'div' || e.tipo === 'mul') {
+    const a = semMenos(e.a);
+    return a ? { ...e, a } : null;
+  }
+  return null;
+}
+
+/** Começa com sinal de menos: −x ou −2. Depois de outro menos, vai entre parênteses. */
+const comecaNegativo = (e: Expr): boolean => e.tipo === 'neg' || (e.tipo === 'num' && e.valor < 0);
+
 const entre = (e: Expr, minimo: number): string => (precedencia(e) < minimo ? `(${paraTexto(e)})` : paraTexto(e));
 
 /** Expressão em texto, na notação da aula e legível pelo próprio leitor (e pelo math.js). */
@@ -253,15 +270,22 @@ export function paraTexto(e: Expr): string {
     case 'const':
       return e.nome;
     case 'soma':
+      // a + (−b) se escreve a − b
+      // a + (b ± c) = (a + b) ± c: assim o sinal de b aparece onde deve
+      if (e.b.tipo === 'soma' || e.b.tipo === 'sub') return paraTexto({ tipo: e.b.tipo, a: { tipo: 'soma', a: e.a, b: e.b.a }, b: e.b.b });
+      {
+        const positivo = semMenos(e.b);
+        if (positivo) return `${entre(e.a, 1)} - ${entre(positivo, 2)}`;
+      }
       return `${entre(e.a, 1)} + ${entre(e.b, 1)}`;
     case 'sub':
-      return `${entre(e.a, 1)} - ${entre(e.b, 2)}`;
+      return `${entre(e.a, 1)} - ${comecaNegativo(e.b) ? `(${paraTexto(e.b)})` : entre(e.b, 2)}`;
     case 'mul':
       return `${entre(e.a, 2)}*${entre(e.b, 4)}`;
     case 'div':
       return `${entre(e.a, 2)}/${entre(e.b, 4)}`;
     case 'neg':
-      return `-${entre(e.a, 2)}`;
+      return `-${comecaNegativo(e.a) ? `(${paraTexto(e.a)})` : entre(e.a, 2)}`;
     case 'pot':
       return `${entre(e.base, 5)}^${atomico(e.exp) ? paraTexto(e.exp) : `(${paraTexto(e.exp)})`}`;
     case 'func':
@@ -308,17 +332,22 @@ export function paraLeitura(e: Expr): string {
     case 'const':
       return e.nome === 'pi' ? 'π' : 'e';
     case 'soma':
-      if (e.b.tipo === 'num' && e.b.valor < 0) return `${lido(e.a, 1)} − ${numeroLido(-e.b.valor)}`;
-      if (e.b.tipo === 'neg') return `${lido(e.a, 1)} − ${lido(e.b.a, 2)}`;
+      // a + (b ± c) = (a + b) ± c: assim o sinal de b aparece onde deve
+      if (e.b.tipo === 'soma' || e.b.tipo === 'sub') return paraLeitura({ tipo: e.b.tipo, a: { tipo: 'soma', a: e.a, b: e.b.a }, b: e.b.b });
+      {
+        const positivo = semMenos(e.b);
+        if (positivo) return `${lido(e.a, 1)} − ${lido(positivo, 2)}`;
+      }
       return `${lido(e.a, 1)} + ${lido(e.b, 1)}`;
     case 'sub':
-      return `${lido(e.a, 1)} − ${lido(e.b, 2)}`;
+      return `${lido(e.a, 1)} − ${comecaNegativo(e.b) ? `(${paraLeitura(e.b)})` : lido(e.b, 2)}`;
     case 'mul':
-      return `${lido(e.a, 2)}${juntarFatores(e.a, e.b)}${lido(e.b, 4)}`;
+      return `${funcaoSoltaLida(e.a)}${juntarFatores(e.a, e.b)}${lido(e.b, 4)}`;
     case 'div':
-      return `${lido(e.a, 2)}/${lido(e.b, 4)}`;
+      // sen x/2 seria sen(x/2): a função antes da barra leva parênteses
+      return `${funcaoSoltaLida(e.a)}/${lido(e.b, 4)}`;
     case 'neg':
-      return `−${lido(e.a, 2)}`;
+      return `−${comecaNegativo(e.a) ? `(${paraLeitura(e.a)})` : lido(e.a, 2)}`;
     case 'pot':
       return potenciaLida(e.base, e.exp);
     case 'func':
@@ -337,6 +366,24 @@ export function paraLeitura(e: Expr): string {
   }
 }
 
+/**
+ * O fator da esquerda de um produto ou o numerador de uma fração em linha. Uma função com o
+ * argumento solto (sen x, x² ln x) engoliria o que vem depois: ali ela leva parênteses.
+ */
+function funcaoSoltaLida(e: Expr): string {
+  const comParenteses = (t: Expr): string => {
+    if (t.tipo === 'func' && t.nome !== 'raiz' && t.nome !== 'abs' && atomico(t.arg)) return `${t.nome}(${paraLeitura(t.arg)})`;
+    if (t.tipo === 'pot' && t.base.tipo === 'func' && t.base.nome !== 'raiz' && t.base.nome !== 'abs' && atomico(t.base.arg)) {
+      return paraLeitura(t).replace(` ${paraLeitura(t.base.arg)}`, `(${paraLeitura(t.base.arg)})`);
+    }
+    // o último fator de um produto (x² ln x) também fica colado ao que vem depois, e o −cos x também
+    if (t.tipo === 'mul') return `${lido(t.a, 2)}${juntarFatores(t.a, t.b)}${comParenteses(t.b)}`;
+    if (t.tipo === 'neg' && !comecaNegativo(t.a)) return `−${comParenteses(t.a)}`;
+    return lido(t, 2);
+  };
+  return comParenteses(e);
+}
+
 /** sen x e ln x sem parênteses quando o argumento é só a variável (ou um número, ou uma constante). */
 const argumentoLido = (arg: Expr): string =>
   atomico(arg) ? ` ${paraLeitura(arg)}` : arg.tipo === 'func' && arg.nome === 'abs' ? paraLeitura(arg) : `(${paraLeitura(arg)})`;
@@ -347,6 +394,9 @@ function juntarFatores(a: Expr, b: Expr): string {
   const barra = b.tipo === 'func' && (b.nome === 'abs' || b.nome === 'raiz');
   const numero = a.tipo === 'num' || (a.tipo === 'neg' && a.a.tipo === 'num');
   if (numero && (letra || barra || precedencia(b) < 4)) return '';
+  // x(x + 1) e (x² + 1)(x − 1): o parêntese já separa; depois de função ele pareceria o argumento
+  const funcaoAntes = a.tipo === 'func' || a.tipo === 'log' || (a.tipo === 'pot' && a.base.tipo === 'func');
+  if (!funcaoAntes && (b.tipo === 'soma' || b.tipo === 'sub')) return '';
   if ((b.tipo === 'func' && !barra) || b.tipo === 'log') return ' ';
   return '·';
 }
