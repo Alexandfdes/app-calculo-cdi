@@ -130,7 +130,17 @@ export function notacao(s: string): string {
         const num = grupo();
         saida += fracao(notacao(num), notacao(grupo()));
       } else if (nome === 'r') saida += raiz(notacao(grupo()));
-      else if (nome === 'lim') saida += limite(notacao(grupo()));
+      else if (nome === 'lim') {
+        // o lim e a fração ou raiz que vem logo depois ficam numa caixa só: a linha não quebra entre eles
+        const lim = limite(notacao(grupo()));
+        while (s[i] === ' ') i += 1;
+        const proximo = /^#(f|r)\{/.exec(s.slice(i))?.[1];
+        if (proximo) {
+          i += 2;
+          const junto = proximo === 'f' ? fracao(notacao(grupo()), notacao(grupo())) : raiz(notacao(grupo()));
+          saida += `<span class="lim-junto">${lim}${junto}</span>`;
+        } else saida += lim;
+      }
       else if (nome === 'int') {
         if (s[i] === '{') {
           const a = grupo();
@@ -577,8 +587,8 @@ const limites: Aula = {
         <li><strong>Substitua ${m('x = a')}.</strong> Deu um número? Esse é o limite: a função é contínua ali.</li>
         <li><strong>Deu ${m('#f{0}{0}')}?</strong> É uma forma indeterminada: o resultado pode ser qualquer número, e é preciso simplificar antes.
           <div class="tecnicas">
-            <div><p class="tecnica-nome">Fatoração</p>${m('#f{x^2 - 4}{x - 2} = #f{(x - 2)(x + 2)}{x - 2} = x + 2 → 4')}${calcular({ modo: 'limite', f: '(x^2 - 4)/(x - 2)', ponto: '2', resposta: '4' })}</div>
-            <div><p class="tecnica-nome">Racionalização</p>${m('#f{#r{x + 1} - 1}{x} = #f{(#r{x + 1} - 1)(#r{x + 1} + 1)}{x(#r{x + 1} + 1)} = #f{1}{#r{x + 1} + 1} → #f{1}{2}')}${calcular({ modo: 'limite', f: '(sqrt(x + 1) - 1)/x', ponto: '0', resposta: '1/2' })}</div>
+            <div><p class="tecnica-nome">Fatoração</p>${m('#lim{x → 2} #f{x^2 - 4}{x - 2} = #lim{x → 2} #f{(x - 2)(x + 2)}{x - 2} = #lim{x → 2} (x + 2) = 4')}${calcular({ modo: 'limite', f: '(x^2 - 4)/(x - 2)', ponto: '2', resposta: '4' })}</div>
+            <div><p class="tecnica-nome">Racionalização</p>${m('#lim{x → 0} #f{#r{x + 1} - 1}{x} = #lim{x → 0} #f{1}{#r{x + 1} + 1} = #f{1}{2}')}${calcular({ modo: 'limite', f: '(sqrt(x + 1) - 1)/x', ponto: '0', resposta: '1/2' })}</div>
             <div><p class="tecnica-nome">Limite fundamental</p>${m('#lim{x → 0} #f{sen x}{x} = 1')}${calcular({ modo: 'limite', f: 'sen(x)/x', ponto: '0', resposta: '1' })}</div>
           </div>
         </li>

@@ -2744,3 +2744,10 @@ h2 {
 .historia.cartao {
   margin-top: 10px;
 }
+
+/* lim e a expressão logo depois dele andam juntos: a linha não quebra entre os dois */
+.lim-junto {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}

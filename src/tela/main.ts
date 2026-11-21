@@ -589,7 +589,9 @@ function passosDaDefinida(r: ResultadoIntegralDefinida, a: number, b: number): I
   if (r.valor === 'diverge') return itens;
   if (r.parcelas) {
     const lado = (t: number, deLimite: boolean, seta: '−' | '+'): string =>
-      deLimite ? `lim<span class="op">${X} → ${escapar(bonito(t))}${seta === '−' ? '⁻' : '⁺'}</span> F` : `F(${escapar(bonito(t))})`;
+      deLimite
+        ? `<span class="lim"><span class="lim-nome">lim</span><span class="lim-sub">${X} → ${escapar(bonito(t))}<sup>${seta}</sup></span></span><span class="esp"></span>F`
+        : `F(${escapar(bonito(t))})`;
     const trechos = r.parcelas
       .map((q) => `${lado(q.b, q.limiteEmB, '−')}<span class="op">−</span>${lado(q.a, q.limiteEmA, '+')}${IGUAL}${escapar(bonito(q.Fb))}<span class="op">−</span>${q.Fa < 0 ? `(${escapar(bonito(q.Fa))})` : escapar(bonito(q.Fa))}`)
       .join('<span class="op">;</span> ');
