@@ -2751,3 +2751,38 @@ h2 {
   align-items: center;
   white-space: nowrap;
 }
+
+/* Recentes recolhido: abre com um toque, para a tela ficar limpa */
+.recentes {
+  margin-top: 14px;
+}
+
+.recentes > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--texto-suave);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  list-style: none;
+}
+
+.recentes > summary::-webkit-details-marker {
+  display: none;
+}
+
+.recentes > summary::before {
+  content: '▸';
+  transition: transform 0.2s;
+}
+
+.recentes[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+.recentes[open] > summary {
+  margin-bottom: 10px;
+}
