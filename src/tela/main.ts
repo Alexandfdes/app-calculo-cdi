@@ -1235,7 +1235,8 @@ function criarFundo(): void {
 const esperar = (ms: number): Promise<void> => new Promise((resolver) => setTimeout(resolver, ms));
 
 /** O exemplo se digita sozinho no campo, letra por letra, e a conta sai em seguida. */
-async function usarExemplo(exemplo: Exemplo): Promise<void> {
+/** `gravar`: falso quando o exemplo entra sozinho, ao trocar de modo; aí ele não vai para Recentes. */
+async function usarExemplo(exemplo: Exemplo, gravar = true): Promise<void> {
   const minha = ++digitacao;
   formas.fechar();
   veioDeExemplo = true;
@@ -1258,7 +1259,7 @@ async function usarExemplo(exemplo: Exemplo): Promise<void> {
   }
   if (minha !== digitacao) return;
   atualizarPrevia();
-  gravarProxima = true;
+  gravarProxima = gravar;
   calcular();
 }
 
@@ -1336,9 +1337,10 @@ function trocarModo(novo: Modo, exemplo?: Exemplo): void {
   formas.fechar();
   apontarAula(novo);
   montarExemplos();
+  mostrarHistorico();
   // Conta que veio de um exemplo dá lugar ao primeiro exemplo do novo modo; a que o aluno digitou é refeita no novo modo.
   if (exemplo) void usarExemplo(exemplo);
-  else if (veioDeExemplo || !campo.value.trim()) void usarExemplo(EXEMPLOS[novo][0]!);
+  else if (veioDeExemplo || !campo.value.trim()) void usarExemplo(EXEMPLOS[novo][0]!, false);
   else calcular();
 }
 
@@ -1386,7 +1388,7 @@ try {
         const item = h as Record<string, unknown>;
         return typeof item.modo === 'string' && item.modo in MODO_NOME && typeof item.f === 'string' && texto(item.ponto) && texto(item.a) && texto(item.b);
       })
-      .slice(0, 8);
+      .slice(0, 30);
   }
 } catch {
   historico = [];
@@ -1399,8 +1401,9 @@ function guardarNoHistorico(): void {
     item.a = campoA.value.trim();
     item.b = campoB.value.trim();
   }
-  const chave = JSON.stringify(item);
-  historico = [item, ...historico.filter((h) => JSON.stringify(h) !== chave)].slice(0, 8);
+  const chaveDe = (h: ItemHistorico): string => JSON.stringify([h.modo, h.f, h.ponto, h.a, h.b].map((v) => v?.replace(/\s+/g, '')));
+  const chave = chaveDe(item);
+  historico = [item, ...historico.filter((h) => chaveDe(h) !== chave)].slice(0, 30);
   try {
     localStorage.setItem(CHAVE_HISTORICO, JSON.stringify(historico));
   } catch {
@@ -1409,43 +1412,53 @@ function guardarNoHistorico(): void {
   mostrarHistorico();
 }
 
+/** A conta escrita na notação do próprio modo: f(x) = …, lim, (…)′, ∫ … dx ou ∫ de a a b. */
+function fichaDoHistorico(h: ItemHistorico): string {
+  const seguro = (texto: string, ler: (t: string) => string): string => {
+    try {
+      return ler(texto);
+    } catch {
+      return escapar(texto);
+    }
+  };
+  let e: Expr;
+  try {
+    e = lerExpressao(h.f);
+  } catch {
+    // a função por partes do limite (x < 5 ? … : …) não passa por lerExpressao
+    const texto = escapar(h.f);
+    return h.modo === 'limite' ? limDaFicha(seguro(h.ponto ?? '', limiteDoChip)) + texto : texto;
+  }
+  switch (h.modo) {
+    case 'funcao':
+      return `<span class="nome-funcao">f(${X})</span>${IGUAL}${formulaHTML(e)}`;
+    case 'limite':
+      return limDaFicha(seguro(h.ponto ?? '', limiteDoChip)) + formulaHTML(e);
+    case 'derivada':
+      return `(${formulaHTML(e)})′`;
+    case 'integral':
+      return integralHTML(e, 'x');
+    case 'definida':
+      return integralHTML(e, 'x', { a: seguro(h.a ?? '', limiteDoChip), b: seguro(h.b ?? '', limiteDoChip) });
+  }
+}
+
+/** Só as contas do modo aberto, como os exemplos: em Derivada, as derivadas feitas por último. */
 function mostrarHistorico(): void {
-  elemento('recentes-titulo').hidden = historico.length === 0;
+  const doModo = historico.filter((h) => h.modo === modo).slice(0, 6);
+  elemento('recentes-titulo').hidden = doModo.length === 0;
   elemento('recentes').replaceChildren(
-    ...historico.map((h) => {
+    ...doModo.map((h) => {
       const botao = document.createElement('button');
       botao.type = 'button';
       botao.className = 'chip formula';
-      let formula: string;
-      try {
-        formula = formulaHTML(lerExpressao(h.f));
-      } catch {
-        formula = escapar(h.f);
-      }
-      if (h.modo === 'limite') {
-        let ponto: string;
-        try {
-          ponto = h.ponto === 'inf' ? '+∞' : h.ponto === '-inf' ? '−∞' : formulaHTML(lerExpressao(h.ponto ?? ''));
-        } catch {
-          ponto = escapar(h.ponto ?? '');
-        }
-        formula = limDaFicha(ponto) + formula;
-      }
-      const extra =
-        h.modo === 'limite'
-          ? ''
-          : h.modo === 'definida'
-            ? ` <span class="chip-limites">de ${escapar(h.a ?? '')} a ${escapar(h.b ?? '')}</span>`
-            : '';
-      botao.innerHTML = `<span class="chip-rotulo">${MODO_NOME[h.modo]}</span> ${formula}${extra}`;
+      botao.innerHTML = fichaDoHistorico(h);
       botao.setAttribute('aria-label', `Refazer ${MODO_NOME[h.modo]} de ${h.f}`);
       botao.addEventListener('click', () => {
         const exemplo: Exemplo = { f: h.f };
         if (h.ponto !== undefined) exemplo.ponto = h.ponto;
         if (h.a !== undefined) exemplo.a = h.a;
         if (h.b !== undefined) exemplo.b = h.b;
-        const radio = document.getElementById(`modo-${h.modo}`) as HTMLInputElement | null;
-        if (radio) radio.checked = true;
         gravarProxima = true;
         trocarModo(h.modo, exemplo);
       });
