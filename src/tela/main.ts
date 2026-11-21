@@ -1278,6 +1278,11 @@ function atualizarPrevia(): void {
 /** Quantos exemplos aparecem antes do botão "mais". */
 const EXEMPLOS_VISIVEIS = 4;
 
+/** lim com x → a embaixo, para as fichas: a mesma escrita do resultado. */
+function limDaFicha(ponto: string): string {
+  return `<span class="lim"><span class="lim-nome">lim</span><span class="lim-sub">${X} → ${ponto}</span></span><span class="esp"></span>`;
+}
+
 function montarExemplos(): void {
   exemplos.classList.remove('todos');
   const lista = EXEMPLOS[modo];
@@ -1294,15 +1299,15 @@ function montarExemplos(): void {
       const botao = document.createElement('button');
       const ponto = exemplo.ponto === undefined ? '' : exemplo.ponto === 'inf' ? '+∞' : formulaHTML(lerExpressao(exemplo.ponto));
       const limitesDoExemplo =
-        exemplo.a !== undefined && exemplo.b !== undefined
-          ? ` <span class="chip-limites">de ${limiteDoChip(exemplo.a)} a ${limiteDoChip(exemplo.b)}</span>`
-          : ponto
-            ? ` <span class="chip-limites">${X} → ${ponto}</span>`
-            : '';
+        exemplo.a !== undefined && exemplo.b !== undefined ? ` <span class="chip-limites">de ${limiteDoChip(exemplo.a)} a ${limiteDoChip(exemplo.b)}</span>` : '';
+      // no limite, a ficha se escreve como na aula: lim com x → a embaixo, antes da função
+      const limNaFrente = ponto ? limDaFicha(ponto) : '';
       botao.type = 'button';
       botao.className = i < EXEMPLOS_VISIVEIS ? 'chip formula' : 'chip formula extra';
       botao.style.setProperty('--i', String(i));
-      botao.innerHTML = (exemplo.rotulo ? `<span class="chip-rotulo">${escapar(exemplo.rotulo)}</span>` : formulaHTML(lerExpressao(exemplo.f))) + limitesDoExemplo;
+      botao.innerHTML = exemplo.rotulo
+        ? `<span class="chip-rotulo">${escapar(exemplo.rotulo)}</span>${ponto ? ` <span class="chip-limites">${X} → ${ponto}</span>` : ''}${limitesDoExemplo}`
+        : limNaFrente + formulaHTML(lerExpressao(exemplo.f)) + limitesDoExemplo;
       const descricao = exemplo.a !== undefined ? ` de ${exemplo.a} a ${exemplo.b}` : exemplo.ponto !== undefined ? ` com x indo a ${exemplo.ponto}` : '';
       botao.setAttribute('aria-label', `Usar o exemplo ${exemplo.rotulo ?? exemplo.f}${descricao}`);
       botao.addEventListener('click', () => void usarExemplo(exemplo));
@@ -1415,9 +1420,18 @@ function mostrarHistorico(): void {
       } catch {
         formula = escapar(h.f);
       }
+      if (h.modo === 'limite') {
+        let ponto: string;
+        try {
+          ponto = h.ponto === 'inf' ? '+∞' : h.ponto === '-inf' ? '−∞' : formulaHTML(lerExpressao(h.ponto ?? ''));
+        } catch {
+          ponto = escapar(h.ponto ?? '');
+        }
+        formula = limDaFicha(ponto) + formula;
+      }
       const extra =
         h.modo === 'limite'
-          ? ` <span class="chip-limites">${X} → ${escapar(h.ponto ?? '')}</span>`
+          ? ''
           : h.modo === 'definida'
             ? ` <span class="chip-limites">de ${escapar(h.a ?? '')} a ${escapar(h.b ?? '')}</span>`
             : '';
