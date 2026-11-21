@@ -50,14 +50,14 @@
 
     <main class="app" id="calculadora">
       <section class="painel entrada" aria-label="Entrada">
-        <fieldset class="modos" id="modos" data-modo="derivada">
+        <fieldset class="modos" id="modos" data-modo="funcao">
           <legend class="so-leitor">O que calcular</legend>
           <span class="indicador" aria-hidden="true"></span>
-          <input type="radio" name="modo" id="modo-funcao" value="funcao" />
+          <input type="radio" name="modo" id="modo-funcao" value="funcao" checked />
           <label for="modo-funcao">Função</label>
           <input type="radio" name="modo" id="modo-limite" value="limite" />
           <label for="modo-limite">Limite</label>
-          <input type="radio" name="modo" id="modo-derivada" value="derivada" checked />
+          <input type="radio" name="modo" id="modo-derivada" value="derivada" />
           <label for="modo-derivada">Derivada</label>
           <input type="radio" name="modo" id="modo-integral" value="integral" />
           <label for="modo-integral">Integral</label>
@@ -68,7 +68,7 @@
         <form class="formulario" id="formulario" autocomplete="off">
           <label class="campo-funcao" for="funcao">
             <span class="fx">f(<i>x</i>) =</span>
-            <input id="funcao" name="funcao" type="text" spellcheck="false" autocapitalize="off" placeholder="por exemplo, x^2*sen(x)" />
+            <input id="funcao" name="funcao" type="text" spellcheck="false" autocapitalize="off" placeholder="por exemplo, x^2 - 4*x - 5" />
           </label>
           <button class="calcular" type="submit">Calcular</button>
           <div class="ponto" id="ponto-limite" hidden>
@@ -88,7 +88,7 @@
 
         <details class="atalhos">
           <summary>Exemplos e formas prontas</summary>
-          <div class="formas" id="formas" hidden></div>
+          <div class="formas" id="formas"></div>
           <p class="exemplos-titulo">Experimente</p>
           <div class="chips" id="exemplos"></div>
           <details class="recentes" id="recentes-titulo" hidden>

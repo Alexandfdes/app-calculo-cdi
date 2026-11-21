@@ -352,7 +352,7 @@ const pontoDoLimite = elemento<HTMLDivElement>('ponto-limite');
 const entender = elemento<HTMLAnchorElement>('entender');
 const entenderTexto = elemento<HTMLSpanElement>('entender-texto');
 
-let modo: Modo = 'derivada';
+let modo: Modo = 'funcao';
 let digitacao = 0;
 let veioDeExemplo = true;
 /** O exemplo do veículo em uso, para mostrar o problema e a leitura física do resultado. */
@@ -1510,5 +1510,5 @@ mostrarHistorico();
 const navegacao = iniciarConteudo(calcularConta);
 // Só se o aluno ainda não trocou de modo nem digitou nada nesse meio-tempo
 setTimeout(() => {
-  if (digitacao === 0 && modo === 'derivada') void usarExemplo(EXEMPLOS.derivada[0]!);
+  if (digitacao === 0 && modo === 'funcao') void usarExemplo(EXEMPLOS.funcao[0]!);
 }, calmo ? 0 : 700);
