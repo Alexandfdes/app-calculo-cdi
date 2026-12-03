@@ -1,10 +1,24 @@
 # Projeto Final de CDI — AP2 (2026.2)
 **UNICATÓLICA RN | Bacharelado em Engenharia de Software**  
 **Disciplina:** Cálculo Diferencial e Integral I  
-**Turma:** [Turma A / B]  
-**Docente:** [Nome da Professora]  
-**Integrantes da Equipe:**
-- [Nome do Aluno 1] — Matrícula: [0000000]
+**Turma:** A  
+**Docente:** Flaviana Moreira de Souza Amorim  
+**Integrante:** Alexandre Henrique Fernandes da Silva (projeto individual)
+
+**Aplicativo publicado:** https://alexandfdes.github.io/app-calculo-cdi/  
+**Repositório:** https://github.com/Alexandfdes/app-calculo-cdi
+
+![Tela da calculadora no modo Função](docs/capturas/1-funcao.png)
+
+---
+
+## Objetivos
+
+- Construir uma calculadora de Cálculo I que resolva **funções, limites, derivadas e integrais** com o passo a passo de cada regra, na notação usada em sala.
+- Mostrar cada resultado também no **gráfico**: domínio e imagem, aproximação do limite, reta tangente e área sob a curva.
+- **Conferir sozinha** cada resposta (a derivada contra a inclinação medida na curva; a integral derivando a primitiva de volta) e **avisar** quando não souber resolver, em vez de dar resposta errada.
+- Ligar os quatro conteúdos a um **problema concreto**: um carro freando antes de uma lombada (seção 1).
+- Oferecer, na aba **Conteúdo das aulas**, o resumo de cada assunto com exemplos que abrem direto na calculadora.
 
 ---
 
@@ -75,8 +89,12 @@ Cálculo analítico com passo a passo:
 - **Indeterminações:** Resolução de $\frac{0}{0}$ e $\frac{\infty}{\infty}$ por fatoração de polinômios (Briot-Ruffini), multiplicação por conjugado de radicais e divisão por termo de maior grau.
 - **Limites no Infinito:** Avaliação com sinal de aproximação para assíntotas horizontais.
 - **Casos de Inexistência:** Detecção de limites laterais divergentes ($\lim_{x \to 0} \frac{1}{x} = \nexists$).
+- **Limites Fundamentais e L'Hôpital:** $\lim_{x \to 0} \frac{\text{sen}\,x}{x} = 1$, $\lim_{x \to \infty} (1 + \frac{1}{x})^x = e$ e, quando nenhuma técnica algébrica resolve, a regra de L'Hôpital.
+
+![Limite com fatoração](docs/capturas/2-limite.png)
 
 ### Módulo 3 — Derivadas (Aula 3)
+Cada derivada é conferida contra a inclinação medida na própria curva, em 30 pontos, e o gráfico mostra $f$, $f'$ e a reta tangente.
 Diferenciação simbólica com demonstração pedagógica passo a passo das 6 regras clássicas:
 1. **Regra da Constante:** $\frac{d}{dx}[c] = 0$.
 2. **Regra da Potência:** $\frac{d}{dx}[x^n] = n x^{n-1}$.
@@ -84,6 +102,9 @@ Diferenciação simbólica com demonstração pedagógica passo a passo das 6 re
 4. **Regra do Produto:** $(f \cdot g)' = f'g + fg'$.
 5. **Regra do Quociente:** $\left(\frac{f}{g}\right)' = \frac{f'g - fg'}{g^2}$.
 6. **Regra da Cadeia:** $\frac{d}{dx}[f(g(x))] = f'(g(x)) \cdot g'(x)$.
+7. **Funções elementares:** derivadas de $e^x$, $a^x$, $\ln x$, $\log_a x$, das seis trigonométricas e de $\text{arctg}\,x$.
+
+![Derivada com reta tangente](docs/capturas/3-derivada.png)
 
 ### Módulo 4 — Integrais (Aula 4)
 Cálculo analítico com resolução passo a passo:
@@ -94,10 +115,21 @@ Cálculo analítico com resolução passo a passo:
   4. Exponencial: $\int e^x\,dx = e^x + C$ e $\int a^x\,dx = \frac{a^x}{\ln a} + C$
   5. Trigonométrica: $\int \cos(x)\,dx = \text{sen}(x) + C$, $\int \sec^2(x)\,dx = \text{tg}(x) + C$
   6. Substituição ($u$-du): Reconhecimento automático de padrões $\int f(g(x)) g'(x)\,dx$.
+  7. Integração por partes: $\int u\,dv = uv - \int v\,du$, inclusive os casos cíclicos como $\int e^x \text{sen}\,x\,dx$.
+  8. Frações parciais e arco-tangente: $\int \frac{1}{1 + x^2}\,dx = \text{arctg}\,x + C$.
+- Cada primitiva é conferida derivando o resultado de volta.
 - **Integrais Definidas e Impróprias:**
   - Aplicação do Teorema Fundamental do Cálculo: $\int_a^b f(x)\,dx = F(b) - F(a)$.
   - Cálculo de área líquida e área geométrica total ($\int |f(x)|\,dx$).
   - Suporte a limites infinitos ($-\infty$ a $+\infty$) com conferência de convergência.
+
+![Integral indefinida](docs/capturas/4-integral.png)
+![Integral definida com a área no gráfico](docs/capturas/5-integral-definida.png)
+
+### Conteúdo das aulas
+Uma segunda aba traz o resumo de cada aula, laboratórios com controles deslizantes e a cena do carro na lombada. Cada exemplo tem um botão que leva a conta para a calculadora.
+
+![Aba Conteúdo das aulas](docs/capturas/6-conteudo-das-aulas.png)
 
 ---
 
@@ -124,41 +156,47 @@ app-calculo/
 │       ├── conteudos.ts     # Material teórico completo com exemplos didáticos
 │       └── formula.ts       # Renderização de fórmulas matemáticas formatadas em HTML
 └── testes/                  # Suíte de testes automatizados com Vitest
-    ├── motor-funcoes.test.ts
-    ├── motor-limites.test.ts
-    ├── motor-derivadas.test.ts
-    ├── motor-integrais.test.ts
+    ├── motor-*.test.ts      # Funções, limites, derivadas, integrais e impróprias
+    ├── tela-*.test.ts       # Fórmulas, escrita das expressões, gráfico e conteúdo
     ├── casos-dos-slides.test.ts
-    └── oraculo.ts           # Validador independente com math.js / sympy
+    └── oraculo.ts           # Validador numérico independente com math.js
 ```
 
 - **Linguagem:** TypeScript 5.9 (modo estrito: `noUncheckedIndexedAccess: true`).
 - **Build & Dev Server:** Vite 8.
-- **Testes:** Vitest 5.1 (700 testes automatizados).
+- **Testes:** Vitest 5.1 (799 testes automatizados).
 - **Sem frameworks pesados:** Implementado em Vanilla TypeScript sobre a DOM API e Canvas 2D nativo para máxima eficiência e independência de runtime.
 
 ---
 
 ## 4. Funcionamento, Validação e Bateria de Testes
 
-A aplicação é validada por **700 testes automatizados**, cobrindo tanto casos analíticos fechados quanto testes estocásticos (aleatórios):
+A aplicação é validada por **799 testes automatizados**, cobrindo casos analíticos fechados, os exemplos dos slides e testes aleatórios conferidos por um oráculo:
 
 ```bash
 $ npm test
 
- ✓ testes/tela-formula.test.ts (6 tests)
- ✓ testes/motor-derivadas.test.ts (67 tests)
- ✓ testes/motor-limites.test.ts (97 tests)
  ✓ testes/casos-dos-slides.test.ts (108 tests)
- ✓ testes/tela-conteudo.test.ts (150 tests)
- ✓ testes/motor-integrais.test.ts (143 tests)
  ✓ testes/motor-funcoes.test.ts (127 tests)
- ✓ testes/motor-derivadas-aleatorio.test.ts (300 expressões aleatórias conferidas com oráculo)
- ✓ testes/motor-integrais-aleatorio.test.ts (300 expressões aleatórias conferidas com oráculo)
+ ✓ testes/motor-limites.test.ts (101 tests)
+ ✓ testes/motor-limites-lhopital.test.ts (6 tests)
+ ✓ testes/motor-derivadas.test.ts (67 tests)
+ ✓ testes/motor-derivadas-aleatorio.test.ts (300 expressões aleatórias conferidas com o oráculo)
+ ✓ testes/motor-integrais.test.ts (152 tests)
+ ✓ testes/motor-integrais-ciclicas.test.ts (13 tests)
+ ✓ testes/motor-integrais-aleatorio.test.ts (300 expressões aleatórias conferidas com o oráculo)
+ ✓ testes/motor-impropria-longe.test.ts (3 tests)
+ ✓ testes/motor-caca-2.test.ts (47 tests)
+ ✓ testes/tela-conteudo.test.ts (152 tests)
+ ✓ testes/tela-escrita.test.ts (13 tests)
+ ✓ testes/tela-formula.test.ts (6 tests)
+ ✓ testes/tela-grafico-caca.test.ts (2 tests)
 
- Test Files  9 passed (9)
-      Tests  700 passed (700)
+ Test Files  15 passed (15)
+      Tests  799 passed (799)
 ```
+
+**Entradas inválidas e casos especiais:** expressão mal escrita, função desconhecida, ponto ou limite de integração que não é número, constante com divisão por zero e integrando sem valor real dentro do intervalo geram mensagem explicando o problema. Quando o motor não conhece a técnica de uma conta, ele avisa em vez de dar resposta errada.
 
 ### Oráculo e Verificação Cruzada
 Para garantir que o motor simbólico próprio não cometa erros sutis:
@@ -195,7 +233,7 @@ npm run preview
 ```
 
 ### Hospedagem Online (GitHub Pages)
-O projeto está configurado com caminhos relativos (`base: './'` em `vite.config.ts`), permitindo implantação direta e imediata no **GitHub Pages**, Vercel ou Netlify sem alterações de rota.
+O app está publicado em https://alexandfdes.github.io/app-calculo-cdi/ e é atualizado automaticamente pelo GitHub Actions a cada commit no `main`. O projeto está configurado com caminhos relativos (`base: './'` em `vite.config.ts`), permitindo implantação direta e imediata no **GitHub Pages**, Vercel ou Netlify sem alterações de rota.
 
 ---
 
@@ -209,7 +247,11 @@ Conforme exigido pelo **Critério 6 do Edital da AP2**, registramos abaixo o his
 | **Antigravity (Gemini / Claude)** | Implementação do motor de limites sem L'Hôpital | *"Implementar um algoritmo simbólico em TypeScript para resolver limites com indeterminação 0/0 e infinito/infinito através de fatoração por Briot-Ruffini e multiplicação pelo conjugado de radicais."* | Algoritmo inicial em `limites.ts` com funções de casamento de padrões para radicais e polinômios. | **Ajuste:** O modelo original entrava em recursão infinita ao simplificar expressões mistas. Foi adicionada trava de profundidade máxima de 60 iterações e regra de recusa explícita amigável quando o limite requer técnicas avançadas. |
 | **Antigravity (Gemini / Claude)** | Motor de integração por substituição ($u$-du) | *"Criar uma rotina em TypeScript para detectar a regra da cadeia invertida (substituição u-du) em funções trigonométricas e potências compostas."* | Código gerador de substituição com cálculo automático de derivada interna $u'$. | **Ajuste:** Corrigido o tratamento de constantes multiplicativas residuais (ex.: $\int x \cos(x^2)\,dx = \frac{1}{2}\text{sen}(x^2) + C$). Adicionados 143 testes unitários no Vitest para validação. |
 | **Antigravity (Gemini / Claude)** | Animação em Canvas 2D da suspensão do carro | *"Criar um componente em Canvas 2D no TypeScript que desenhe um veículo estilizado e anime a compressão das rodas ao passar pelo obstáculo, respeitando prefers-reduced-motion."* | Classe `CenaCarro` com renderização vetorial e interpolação de quadros por `requestAnimationFrame`. | **Validação:** Testado em múltiplos tamanhos de tela. Adicionada regra de acessibilidade para desativar animações pesadas caso o usuário configure o sistema operacional para reduzir movimentos. |
-| **Antigravity (Gemini / Claude)** | Construção do oráculo de testes | *"Escrever uma suíte de testes comparativos no Vitest que sorteie 300 expressões aleatórias e confira o resultado do motor próprio com o mathjs."* | Arquivo `oraculo.ts` com gerador de expressões e conferência estocástica em amostras de Chebyshev/razão áurea. | **Validação:** Execução contínua no CI garantindo 100% de aprovação (700 testes). |
+| **Antigravity (Gemini / Claude)** | Construção do oráculo de testes | *"Escrever uma suíte de testes comparativos no Vitest que sorteie 300 expressões aleatórias e confira o resultado do motor próprio com o mathjs."* | Arquivo `oraculo.ts` com gerador de expressões e conferência estocástica em amostras de Chebyshev/razão áurea. | **Validação:** Suíte rodada com `npm test` antes de cada entrega; hoje são 799 testes, todos aprovados. |
+| **Claude Code (Anthropic)** | Revisão dos cálculos e dos gráficos | *"Procure erros no projeto, não deixe passar nenhum erro de cálculo e nem de gráfico."* | Lista de casos com resultado errado no motor (limite com $f(a)$ singular, integral imprópria com limite lateral da primitiva, $-0$ nas descontinuidades) e no desenho do gráfico. | **Validação:** Cada caso apontado foi conferido à mão antes da correção e virou teste automatizado. Casos sem técnica conhecida passaram a gerar aviso em vez de resposta. |
+| **Claude Code (Anthropic)** | Novas técnicas no motor | *"Ensine o motor"* as técnicas que faltavam: L'Hôpital, conjugado com soma e integrais cíclicas. | Novas rotinas em `limites.ts` e `integrais.ts`. | **Validação:** Resultados conferidos com os exemplos dos slides; integrais conferidas derivando a primitiva de volta. |
+| **Claude Code (Anthropic)** | Escrita das expressões | *"Procure erros na forma de escrever as expressões de acordo com a matemática."* | Correção de seis regras de escrita, como $x - (-2)$ no lugar de $x - -2$ e $\text{sen}(x) \cdot x$ no lugar de $\text{sen}\,x \cdot x$. | **Validação:** Conferência visual na tela e 13 testes novos em `tela-escrita.test.ts`. |
+| **Claude Code (Anthropic)** | Interface | *"Tô achando o app muito poluído, acha que consegue melhorar?"* e *"No celular o gráfico fica lá embaixo."* | Exemplos recolhidos, histórico por modo, gráfico logo após a entrada no celular e limite escrito com $x \to a$ embaixo do lim, como na aula. | **Validação:** Testado no navegador em tela de computador e de celular. |
 
 ---
 
