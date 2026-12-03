@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { formulaHTML } from '../src/tela/formula';
+import { curto } from '../src/tela/grafico';
 import { div, func, lerExpressao, mul, neg, num, paraLeitura, paraTexto, pot, soma, sub, variavel } from '../src/motor/expressao';
 import type { Expr } from '../src/motor/expressao';
 
@@ -47,5 +48,16 @@ describe('Escrita das expressões como na matemática', () => {
         expect(v(lido)).toBeCloseTo(v(e), 12);
       }
     }
+  });
+});
+
+describe('coeficiente negativo e números quase zero', () => {
+  it('−2x sem ponto, como 2x', () => {
+    const t = formulaHTML(lerExpressao('-2*x^2 + 24*x - 2')).replace(/<[^>]+>/g, '');
+    expect(t).not.toContain('·');
+  });
+  it('resto de arredondamento aparece como 0', () => {
+    expect(curto(-7.15e-16)).toBe('0');
+    expect(curto(0.0005)).toBe('5.00e−4');
   });
 });

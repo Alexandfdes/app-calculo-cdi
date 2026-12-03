@@ -102,6 +102,8 @@ export function curto(v: number): string {
   if (Number.isNaN(v)) return '—';
   if (!Number.isFinite(v)) return v > 0 ? '∞' : '−∞';
   const modulo = Math.abs(v);
+  // resto de arredondamento (−7.15e−16 na soma de Riemann de sen x em [0, 2π]) é zero
+  if (modulo < 1e-12) return '0';
   const texto = modulo !== 0 && (modulo >= 1e5 || modulo < 1e-3) ? v.toExponential(2) : String(Number(v.toFixed(modulo >= 100 ? 1 : 3)));
   return texto.replace(/-/g, '−');
 }

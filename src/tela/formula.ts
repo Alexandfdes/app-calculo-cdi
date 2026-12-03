@@ -141,7 +141,9 @@ function html(e: Expr, emLinha: boolean, comParenteses = false): string {
 /** Entre fatores: 2x e 2(x + 1) colados, espaço antes de função (x² sen x), ponto no resto. */
 function separador(a: Expr, b: Expr): string {
   const letra = b.tipo === 'var' || b.tipo === 'const' || (b.tipo === 'pot' && (b.base.tipo === 'var' || b.base.tipo === 'const'));
-  if (a.tipo === 'num' && (letra || precedencia(b, false) < 4)) return '';
+  // 2x e −2x: coeficiente colado à letra, como no texto lido
+  const numero = a.tipo === 'num' || (a.tipo === 'neg' && a.a.tipo === 'num');
+  if (numero && (letra || precedencia(b, false) < 4)) return '';
   // x(x + 1) e (x² + 1)(x − 1): o parêntese já separa; depois de função ele pareceria o argumento
   const funcaoAntes = a.tipo === 'func' || a.tipo === 'log' || (a.tipo === 'pot' && a.base.tipo === 'func');
   if (!funcaoAntes && (b.tipo === 'soma' || b.tipo === 'sub')) return '';
