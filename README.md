@@ -131,6 +131,21 @@ Uma segunda aba traz o resumo de cada aula, laboratórios com controles deslizan
 
 ![Aba Conteúdo das aulas](docs/capturas/6-conteudo-das-aulas.png)
 
+### Laboratório da lombada, visto por cada aula
+O mesmo carro aparece nas quatro aulas, com o tempo de reação e a força da freada ajustáveis. O gráfico de baixo muda com a aula aberta:
+
+| Aula | O que o gráfico mostra |
+|---|---|
+| Funções | A posição $s(t)$ como função por partes: afim durante a reação e quadrática na frenagem, até a linha da lombada em 62 m. |
+| Limites | A aceleração: 0 antes do freio e $-4\text{ m/s}^2$ depois. Em $t = 1$ os limites laterais são diferentes (bolinha vazia e bolinha cheia), então o limite não existe. |
+| Derivadas | A posição com a reta tangente, que acompanha o carro: a inclinação dela é a velocidade, $v(t) = s'(t)$. |
+| Integrais | A velocidade com a área pintada embaixo, que é a distância andada: $20 + 42 = 62\text{ m}$. |
+
+![Laboratório na aula de Funções: a posição por partes](docs/capturas/7-laboratorio-funcoes.png)
+![Laboratório na aula de Limites: o salto da aceleração](docs/capturas/7-laboratorio-limites.png)
+![Laboratório na aula de Derivadas: a reta tangente à posição](docs/capturas/7-laboratorio-derivadas.png)
+![Laboratório na aula de Integrais: a área sob a velocidade](docs/capturas/7-laboratorio-integrais.png)
+
 ---
 
 ## 3. Arquitetura da Solução e Tecnologias
