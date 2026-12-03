@@ -1333,12 +1333,22 @@ function laboratorioDeIntegrais(raiz: HTMLElement, aoCalcular: AoCalcular): Desm
 const comVirgula = (v: number, casas = 1): string => String(Number(v.toFixed(casas))).replace('.', ',').replace('-', '−');
 const emKmH = (ms: number): number => ms * 3.6;
 
+/** O que o segundo gráfico mostra em cada aula. */
+const GRAFICO_DA_LOMBADA: Record<string, string> = {
+  funcoes: 'Posição do carro no tempo: uma reta durante a reação e uma parábola na frenagem, até a linha da lombada',
+  limites: 'Aceleração do carro no tempo: 0 durante a reação e negativa depois; no instante do freio, os limites laterais são diferentes',
+  derivadas: 'Posição do carro no tempo, com a reta tangente; a inclinação da tangente é a velocidade',
+  integrais: 'Velocidade do carro no tempo; a área debaixo dela é a distância andada, e a linha tracejada marca 30 km/h',
+};
+
 function laboratorioDaLombada(raiz: HTMLElement, aoCalcular: AoCalcular): Desmontar {
+  // a mesma história nas quatro aulas, mas o gráfico de baixo é o da aula aberta
+  const aula = raiz.dataset.aula && raiz.dataset.aula in GRAFICO_DA_LOMBADA ? raiz.dataset.aula : 'integrais';
   raiz.innerHTML = `
     <div class="lab-grade">
       <div class="lab-telas">
         <div class="lab-tela lab-estrada"><canvas role="img" aria-label="Estrada vista de lado, com o carro, o ponto em que o freio entra e a lombada 62 m à frente"></canvas></div>
-        <div class="lab-tela lab-velocidade"><canvas role="img" aria-label="Velocidade do carro no tempo; a área debaixo dela é a distância andada, e a linha tracejada marca 30 km/h"></canvas></div>
+        <div class="lab-tela lab-velocidade"><canvas role="img" aria-label="${GRAFICO_DA_LOMBADA[aula]}"></canvas></div>
       </div>
       <div class="lab-painel">
         <p class="lab-forma" data-campo="lei"></p>
@@ -1415,10 +1425,71 @@ function laboratorioDaLombada(raiz: HTMLElement, aoCalcular: AoCalcular): Desmon
     estrada.texto(`${comVirgula(emKmH(velocidadeNoInstante(chegada, agora)))} km/h`, frente - 20, chao - 42, '#e2e8f0', 'center', 11);
   }
 
+  /** A janela do gráfico de cada aula, até um pouco depois da chegada. */
+  function janelaDaAula(): Janela {
+    const fim = Math.max(5, Math.ceil(chegada.tempo) + 0.5);
+    if (aula === 'funcoes' || aula === 'derivadas') return [-0.4, fim, -8, 78];
+    if (aula === 'limites') return [-0.4, fim, -8.6, 2.2];
+    return [-0.4, fim, -2.5, 25];
+  }
+
+  /** Funções e Derivadas: a posição s(t), a reta da reação e a parábola da frenagem até a linha da lombada. */
+  function desenharPosicao(): void {
+    const { cor } = grafico;
+    const s = (t: number): number => (t >= 0 && t <= chegada.tempo ? posicaoNoInstante(chegada, t) : Number.NaN);
+    grafico.segmento(0, CARRO.distancia, grafico.x1, CARRO.distancia, cor.amarelo, 1.4, true);
+    grafico.texto('lombada · 62 m', grafico.largura - 8, grafico.py(CARRO.distancia) - 7, '#fde68a', 'right', 11);
+    grafico.segmento(chegada.reacao, 0, chegada.reacao, s(Math.min(chegada.reacao, chegada.tempo)), cor.segunda, 1.2, true);
+    grafico.curva(s, cor.f);
+    if (aula === 'funcoes') {
+      // as duas leis da função por partes, ao lado de cada pedaço
+      const meio = Math.min(chegada.reacao, chegada.tempo) / 2;
+      grafico.texto('afim: s = 20t', grafico.px(meio) + 6, grafico.py(s(meio)) - 10, '#e2e8f0', 'left', 11);
+      if (chegada.tempo > chegada.reacao) {
+        const t = (chegada.reacao + chegada.tempo) / 2;
+        grafico.texto('quadrática', grafico.px(t) + 10, grafico.py(s(t)) + 18, '#e2e8f0', 'left', 11);
+      }
+      grafico.ponto(agora, s(agora), agora >= chegada.tempo ? cor.amarelo : '#e2e8f0', agora >= chegada.tempo ? 6 : 4);
+    } else {
+      // a reta tangente no instante desenhado (na chegada, antes do ▶): a inclinação dela é a velocidade
+      const t = agora > 0 ? agora : chegada.tempo;
+      const v = velocidadeNoInstante(chegada, t);
+      grafico.reta(t, s(t), v, cor.tangente, 2);
+      grafico.ponto(t, s(t), cor.tangente);
+      // acima e à esquerda do ponto: a tangente desce para a esquerda, e ali o rótulo não fica em cima dela
+      const xTexto = limitar(grafico.px(t) - 14, 170, grafico.largura - 8);
+      grafico.texto(`inclinação = v = ${comVirgula(v)} m/s`, xTexto, grafico.py(s(t)) - 14, cor.tangente, 'right', 11);
+    }
+    grafico.texto('s (m)', grafico.colunaY + 30, 14, 'rgba(203, 213, 225, 0.85)', 'left', 11);
+  }
+
+  /** Limites: a aceleração, 0 na reação e −freada depois; os limites laterais em t = reação são diferentes. */
+  function desenharAceleracao(): void {
+    const { cor } = grafico;
+    const r = chegada.reacao;
+    const fimReacao = Math.min(r, chegada.tempo);
+    grafico.segmento(0, 0, fimReacao, 0, cor.f, 2.6);
+    if (chegada.tempo > r) {
+      const a = -chegada.freada;
+      grafico.segmento(r, a, chegada.tempo, a, cor.f, 2.6);
+      grafico.segmento(r, 0, r, a, cor.segunda, 1.2, true);
+      // o freio entra em t = r: a(r) já é −freada (bolinha cheia), e o 0 da esquerda fica de fora (vazia)
+      grafico.bolinhaPx(grafico.px(r), grafico.py(0), cor.f, false);
+      grafico.bolinhaPx(grafico.px(r), grafico.py(a), cor.f, true);
+      grafico.texto(`t → ${comVirgula(r)}⁻: a → 0`, grafico.px(r) - 8, grafico.py(0) - 12, '#e2e8f0', 'right', 11);
+      grafico.texto(`t → ${comVirgula(r)}⁺: a → −${comVirgula(chegada.freada)}`, grafico.px(r) + 8, grafico.py(a) + 20, '#e2e8f0', 'left', 11);
+      if (agora > 0 && agora < chegada.tempo) grafico.ponto(agora, agora < r ? 0 : a, '#e2e8f0', 4);
+    }
+    grafico.texto('a (m/s²)', grafico.colunaY + 30, 14, 'rgba(203, 213, 225, 0.85)', 'left', 11);
+    grafico.texto('t (s)', grafico.largura - 8, grafico.linhaX - 8, 'rgba(203, 213, 225, 0.85)', 'right', 11);
+  }
+
   function desenharGrafico(): void {
     if (!grafico.limpar()) return;
     const { ctx, cor } = grafico;
     grafico.grade();
+    if (aula === 'funcoes' || aula === 'derivadas') return desenharPosicao();
+    if (aula === 'limites') return desenharAceleracao();
     // a área debaixo da velocidade, de 0 até o instante desenhado: a distância andada até ali
     const ate = Math.min(agora, chegada.tempo);
     ctx.save();
@@ -1453,7 +1524,7 @@ function laboratorioDaLombada(raiz: HTMLElement, aoCalcular: AoCalcular): Desmon
     const [reacao, freada] = [controleReacao.valueAsNumber, controleFreada.valueAsNumber];
     chegada = chegadaNaLombada(reacao, freada);
     agora = 0;
-    grafico.janela([-0.4, Math.max(5, Math.ceil(chegada.tempo) + 0.5), -2.5, 25]);
+    grafico.janela(janelaDaAula());
     campo('reacao').textContent = `${comVirgula(reacao)} s`;
     campo('freada').textContent = `${comVirgula(freada)} m/s²`;
     campo('lei').innerHTML = `Depois do freio: ${formula(`v(t) = 20 - ${comVirgula(freada)}(t - ${comVirgula(reacao)})`)}`;

@@ -969,6 +969,14 @@ const HISTORIA: { aula: IdAula; numero: number; titulo: string; texto: string; b
   },
 ];
 
+/** O gráfico do laboratório muda com a aula: cada uma olha o carro pelo seu conteúdo. */
+const LAB_DA_HISTORIA: Record<IdAula, string> = {
+  funcoes: `O gráfico mostra a posição ${m('s(t)')}: uma função por partes, afim durante a reação e quadrática na frenagem, até a linha da lombada.`,
+  limites: `O gráfico mostra a aceleração: 0 durante a reação e negativa depois. No instante em que o freio entra, os limites laterais são diferentes, e o limite não existe.`,
+  derivadas: `O gráfico mostra a posição ${m('s(t)')} com a reta tangente: a inclinação dela é a velocidade, ${m("v(t) = s'(t)")}. Aperte ▶ e veja a tangente deitar enquanto o carro freia.`,
+  integrais: 'A área azul debaixo da velocidade é a distância andada.',
+};
+
 /** O carro chegando na lombada nas quatro aulas, com a aula aberta em destaque, e o laboratório dele. */
 export function historiaDoCarro(atual: IdAula): string {
   return `<details class="historia cartao" style="--cor: #38bdf8">
@@ -982,8 +990,8 @@ export function historiaDoCarro(atual: IdAula): string {
       </li>`,
     ).join('')}</ol>
     <h4 class="historia-lab">Laboratório: o motorista e a lombada</h4>
-    <p class="historia-intro">Mude o tempo de reação e a força da freada e veja com que velocidade o carro chega. A área azul debaixo da velocidade é a distância andada.</p>
-    <div class="lab lab-lombada" data-lab="lombada"></div>
+    <p class="historia-intro">Mude o tempo de reação e a força da freada e veja com que velocidade o carro chega. ${LAB_DA_HISTORIA[atual]}</p>
+    <div class="lab lab-lombada" data-lab="lombada" data-aula="${atual}"></div>
   </details>`;
 }
 
