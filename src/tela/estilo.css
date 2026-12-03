@@ -2700,6 +2700,15 @@ h2 {
   margin: 0;
 }
 
+/* fechado, todo cartão é só um título: mesmo tamanho para todos, e a grade tapa os buracos */
+.cartoes {
+  grid-auto-flow: row dense;
+}
+
+.cartoes > .cartao.largo:not([open]) {
+  grid-column: auto;
+}
+
 .cartoes > .cartao[open] {
   grid-column: 1 / -1;
 }
